@@ -1,0 +1,30 @@
+/.github/skills/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vscode/
+.idea/
+
+# Local recordings, annotated videos and model weights
+/test_videos/
+*.mp4
+*.webm
+*.ogv
+*.mov
+*.avi
+*.mkv
+*.pt
+/runs/

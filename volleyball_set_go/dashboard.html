@@ -1,0 +1,1737 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volleyball Set Go</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --bg: #0c0f14;
+      --surface: #141922;
+      --surface-2: #0f131b;
+      --border: #252c38;
+      --text: #f3f5f8;
+      --muted: #98a4b5;
+      --accent: #f3c55b;
+      --accent-dim: #896519;
+      --team-a: #f3c55b;
+      --team-b: #5db4ff;
+      --good: #34d399;
+      --danger: #ff9a9a;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--bg); }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .status-group { display: grid; gap: 5px; justify-items: end; }
+    .status { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
+    .status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .status.done::before { background: var(--good); }
+    .status.error { color: var(--danger); }
+    .status.error::before { background: var(--danger); }
+    .progress-track {
+      width: 200px;
+      height: 4px;
+      border-radius: 99px;
+      background: #232a36;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d6a135, var(--accent));
+      transition: width 0.35s ease;
+    }
+    .export-links { display: flex; gap: 6px; }
+    .export-links a {
+      font-size: 11.5px;
+      color: var(--text);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #1d2430;
+    }
+    .export-links a:hover { background: #293241; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(330px, 400px);
+      gap: 16px;
+      padding: 16px 20px 28px;
+      max-width: 1840px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 14px 15px;
+    }
+    [hidden] { display: none !important; }
+    .video-panel {
+      padding: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .video-wrap {
+      min-height: 260px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      background: #06080c;
+    }
+    #live-frame, #video-player, #recording {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    #stage { position: relative; background: black; }
+    #stage:fullscreen #recording { height: 100%; object-fit: contain; }
+    #ball-layer, #highlights {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    #video-player { background: #06080c; }
+    #waiting { position: absolute; color: var(--muted); pointer-events: none; font-size: 13px; }
+
+    .playback-controls {
+      flex-wrap: wrap;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+      background: #11161f;
+    }
+    .ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .overlay-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: #11161f;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .overlay-bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .overlay-bar input[type="checkbox"] { width: auto; accent-color: var(--accent); margin: 0; }
+    .status-pills { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #1c222e;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: #c5ceda;
+    }
+    .kbd-hint { font-size: 11px; color: #758296; }
+
+    .sidebar { display: grid; align-content: start; gap: 13px; }
+    .team-names, .team-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .team-name label { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 5px; }
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #303847;
+      border-radius: 7px;
+      padding: 8px 9px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    button, select {
+      border: 1px solid #353f50;
+      border-radius: 7px;
+      padding: 6px 10px;
+      background: #202734;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover:not(:disabled), select:hover { background: #2c3647; border-color: #4a576e; }
+    button:active:not(:disabled) { transform: translateY(0.5px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .primary { margin-top: 10px; border-color: #bf8d22; background: var(--accent-dim); font-weight: 600; width: 100%; }
+    .primary:hover:not(:disabled) { background: #a4781f; }
+    .team-card {
+      min-width: 0;
+      padding: 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--team-a);
+    }
+    .team-card.team-b { border-top-color: var(--team-b); }
+    .team-card h3 { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 13.5px; }
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      border-bottom: 1px solid #1a202b;
+    }
+    .metric:last-of-type { border-bottom: none; margin-bottom: 8px; }
+    .metric strong { color: var(--text); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .auto-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .auto-stat { padding: 8px 6px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); text-align: center; }
+    .auto-stat span { display: block; color: var(--muted); font-size: 10px; line-height: 1.2; }
+    .auto-stat strong { display: block; margin-top: 3px; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .actions button { font-size: 11px; padding: 6px 3px; }
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 6px 0 10px;
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    #score-a { color: var(--team-a); }
+    #score-b { color: var(--team-b); }
+    .score-dash { color: var(--muted); font-weight: 400; font-size: 20px; }
+    .point-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .point-btn-a { border-color: #6b5320; }
+    .point-btn-b { border-color: #274f73; }
+    .mini-toolbar { display: flex; gap: 6px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+    .rally-wrap { max-height: 280px; overflow-y: auto; padding-right: 2px; margin-top: 8px; }
+    .rally { margin-top: 8px; padding: 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+    .rally:first-child { margin-top: 0; }
+    .rally h3 { margin: 0 0 6px; color: var(--muted); font-size: 11px; letter-spacing: 0.03em; }
+    .rally-action {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      margin: 3px 0;
+      padding: 5px 7px;
+      text-align: left;
+      font-size: 11.5px;
+      background: #171d28;
+    }
+    .rally-action.active { border-color: var(--accent); background: #262112; }
+    .rally-action strong { font-size: 10px; color: var(--accent); }
+    .note { margin: 8px 0 0; color: #8c98aa; font-size: 11px; line-height: 1.45; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .toolbar h2 { margin: 0; }
+    .error { color: var(--danger); }
+    .analytics-panel, .sidebar, .sidebar > *, .video-col > * { min-width: 0; }
+    .sidebar, .video-col { grid-template-columns: minmax(0, 1fr); }
+    .toolbar { flex-wrap: wrap; }
+    .scoreboard { font-size: 36px; letter-spacing: -0.025em; }
+    .point-buttons button { min-height: 38px; overflow-wrap: anywhere; font-weight: 600; }
+    .point-btn-a { color: var(--team-a); background: #312919; }
+    .point-btn-b { color: var(--team-b); background: #14273c; }
+    .note { color: #acb8c9; font-size: 12px; line-height: 1.5; }
+    .pill:empty { display: none; }
+    .export-links { flex-wrap: wrap; }
+    .export-links a:last-child, #play-game { color: #19150e; background: var(--accent); font-weight: 650; }
+    #play-game:hover { background: #ffda84; }
+    .kpi-box strong { display: block; margin-top: 3px; font-size: 18px; }
+    .kpi-box { padding: 10px; }
+    .kpi-box span { font-size: 11px; }
+    #tab-players { overflow-x: auto; }
+    .data-table th { font-size: 11px; }
+    .data-table td { font-size: 12px; }
+    .rot-team strong { overflow-wrap: anywhere; }
+    .rally-item select { max-width: 92px; padding: 5px; }
+    .rally-action { min-width: 0; overflow-wrap: anywhere; }
+    .rally-wrap { color: var(--muted); }
+    :focus-visible { outline: 2px solid #ffe19b; outline-offset: 3px; }
+    @media (max-width: 540px) {
+      .header-right, .status-group { width: 100%; justify-items: start; }
+      .panel:not(.video-panel) { padding: 12px; }
+      .actions { grid-template-columns: 1fr; }
+      button, select, .actions button, .tab-btn, .filter-chip { min-height: 34px; }
+      .kpi-box { padding: 7px; }
+      .kpi-box strong { font-size: 14px; }
+      .kpi-box span { font-size: 10px; }
+      .rally-item { flex-wrap: wrap; }
+      .rally-item .rally-action { flex-basis: 100%; }
+    }
+    .video-col { min-width: 0; display: grid; gap: 14px; }
+    .analytics-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .analytics-head h2 { margin: 0; }
+    .tab-bar, .filter-bar { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tab-btn, .filter-chip {
+      padding: 4px 9px;
+      font-size: 11px;
+      border-radius: 99px;
+      background: #1a202c;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tab-btn.active, .filter-chip.active {
+      background: #2f2612;
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .kpi-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+    .kpi-box span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-box strong { font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+    #court-canvas { width: 100%; height: auto; display: block; border-radius: 9px; border: 1px solid var(--border); background: #0f151e; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .data-table th, .data-table td { padding: 6px 6px; border-bottom: 1px solid #1d2431; text-align: left; font-variant-numeric: tabular-nums; }
+    .data-table th { color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; }
+    .rot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rot-team { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
+    .rot-row { display: grid; grid-template-columns: 28px 1fr 48px; align-items: center; gap: 6px; font-size: 11px; margin: 4px 0; color: var(--muted); }
+    .rot-row.current { color: var(--accent); font-weight: 700; }
+    .rot-bar-track { height: 6px; border-radius: 99px; background: #1c222e; overflow: hidden; }
+    .rot-bar-fill { height: 100%; background: var(--team-a); }
+    .rot-team.team-b .rot-bar-fill { background: var(--team-b); }
+    .rally-item { display: flex; gap: 4px; align-items: center; margin: 3px 0; }
+    .rally-item .rally-action { margin: 0; flex: 1; }
+    .del-ev { padding: 4px 7px; font-size: 11px; color: var(--muted); background: #171d28; border: 1px solid var(--border); }
+    .del-ev:hover { color: var(--danger); border-color: var(--danger); }
+
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+      .video-col, .video-panel { position: static; }
+      header { padding: 12px; position: static; }
+      .video-wrap { min-height: 200px; }
+      .auto-grid { grid-template-columns: repeat(3, 1fr); }
+      .rot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="var(--accent)" stroke-width="2">
+        <circle cx="16" cy="16" r="14"/><path d="M16 16Q10 9 13 2M16 16Q25 14 30 19M16 16Q14 24 6 26M8 5Q6 14 12 20M22 28Q23 19 16 16M28 10Q19 6 13 9"/>
+      </svg>
+      <h1>Volleyball Set Go</h1>
+    </div>
+    <div class="header-right">
+      <div class="status-group">
+        <div id="status" class="status" role="status">Starting video analysis…</div>
+        <div id="progress-track" class="progress-track" hidden>
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="export-links">
+        <a href="/api/export.csv" download>CSV</a>
+        <a href="/api/export.json" download>JSON</a>
+        <a href="/api/export.dvw" download title="Experimental scout file. Import compatibility is unverified.">DVW (beta)</a>
+        <a href="/api/report.html" target="_blank" rel="noopener">Report</a>
+      </div>
+    </div>
+  </header>
+  <main class="layout">
+    <div class="video-col">
+    <section class="panel video-panel" aria-label="Live analyzed video">
+      <div id="view-controls" class="playback-controls" hidden>
+        <div class="ctrl-group">
+          <button id="play-game">Play game</button>
+          <button id="back-5s" title="Back 5 seconds">−5s</button>
+          <button id="step-back" title="Previous frame (,)">−1f</button>
+          <button id="step-fwd" title="Next frame (.)">+1f</button>
+          <button id="fwd-5s" title="Forward 5 seconds">+5s</button>
+          <select id="recording-speed" title="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <span id="media-message" class="error"></span>
+          <a id="download-video" class="pill" href="/output.mp4" download hidden>Download MP4</a>
+          <button id="switch-view">Show tracking</button>
+          <button id="replay" hidden>Replay last 15s</button>
+          <button id="expand" hidden>Fullscreen</button>
+        </div>
+      </div>
+      <div id="stage" hidden>
+        <video id="recording" muted controls controlslist="nofullscreen" playsinline preload="metadata" hidden></video>
+        <canvas id="highlights" aria-hidden="true"></canvas>
+        <canvas id="ball-layer" width="960" height="540" aria-hidden="true"></canvas>
+      </div>
+      <div id="overlay-bar" class="overlay-bar" hidden>
+        <div class="ctrl-group">
+          <label><input type="checkbox" id="toggle-players" checked> Player rings</label>
+          <label><input type="checkbox" id="toggle-wrists" checked> Wrists</label>
+          <label><input type="checkbox" id="toggle-ball" checked> Ball</label>
+          <label>Trail <input type="color" id="ball-color" value="#ffea00" style="width:32px;height:22px;padding:1px;vertical-align:middle"></label>
+        </div>
+        <div class="status-pills">
+          <span id="ball-status" class="pill"></span>
+          <span id="box-status" class="pill"></span>
+          <span id="view-label" class="pill">Recording</span>
+        </div>
+      </div>
+      <div id="tracking">
+        <div id="analysis-preview" class="video-wrap">
+          <img id="live-frame" src="/video.mjpg" alt="Latest analyzed volleyball frame">
+          <div id="waiting">Waiting for the first analyzed frame…</div>
+        </div>
+        <div id="playback" hidden>
+          <video id="video-player" controls playsinline preload="metadata"></video>
+          <div class="playback-controls">
+            <div class="ctrl-group">
+              <button id="pause-playback">Play</button>
+              <label for="playback-speed">Speed</label>
+              <select id="playback-speed">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+            <span class="kbd-hint">Space play/pause · ←/→ ±5s · ,/. frame · F fullscreen</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel analytics-panel" aria-label="Court analytics">
+      <div class="analytics-head">
+        <h2>Court estimates</h2>
+        <div class="tab-bar" id="analytics-tabs">
+          <button class="tab-btn active" data-tab="heatmap">Heatmap</button>
+          <button class="tab-btn" data-tab="shots">Shot Vectors</button>
+          <button class="tab-btn" data-tab="zones">Zones (Z1–Z6)</button>
+          <button class="tab-btn" data-tab="players">Players</button>
+          <button class="tab-btn" data-tab="rotations">Rotations</button>
+        </div>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-box"><span>Latest frame speed</span><strong id="kpi-last-speed">—</strong></div>
+        <div class="kpi-box"><span>Peak Ball Speed</span><strong id="kpi-peak-speed">—</strong></div>
+        <div class="kpi-box"><span>Avg Ball Speed</span><strong id="kpi-avg-speed">—</strong></div>
+      </div>
+      <p class="note" id="sample-note">Speed and distance use a 2D court estimate. Camera movement and perspective affect accuracy.</p>
+      <div id="tab-court">
+        <canvas id="court-canvas" role="img" aria-describedby="court-caption" aria-label="Estimated court positions" width="720" height="360"></canvas>
+        <p class="note" id="court-caption">Waiting for court data.</p>
+      </div>
+      <div id="tab-players" hidden>
+        <p class="note">Up to 12 temporary track IDs. A track can change or follow a different player. The last column counts estimated attacks, sets, digs or passes, blocks and serves.</p>
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>Side</th><th>Distance</th><th>Peak km/h</th><th>Touches</th><th>A/S/D/B/Sv</th></tr></thead>
+          <tbody id="players-tbody"><tr><td colspan="6" style="color:var(--muted)">No tracks available yet.</td></tr></tbody>
+        </table>
+      </div>
+      <div id="tab-rotations" hidden>
+        <p class="note">Manual points only. Both sides start at R1. Use Rotate to set an initial rotation. The first point establishes service. The team that wins service then advances on each side-out.</p>
+        <div class="rot-grid" id="rot-grid"></div>
+      </div>
+    </section>
+    </div>
+
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="toolbar">
+          <h2>Score</h2>
+          <div class="ctrl-group">
+            <span id="score-source" class="pill">NO SCORE</span>
+            <button id="undo-btn" disabled>Undo</button>
+            <button id="reset-score">Reset score</button>
+          </div>
+        </div>
+        <div class="scoreboard">
+          <span id="score-a">—</span>
+          <span class="score-dash">–</span>
+          <span id="score-b">—</span>
+        </div>
+        <div class="point-buttons">
+          <button id="point-a" class="point-btn-a">Point: Team A</button>
+          <button id="point-b" class="point-btn-b">Point: Team B</button>
+        </div>
+        <p class="note" id="score-note"></p>
+        <button id="follow-score" hidden>Resume automatic scoring</button>
+        <div id="team-cv-box" style="margin-top:10px;padding:8px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);">
+          <table class="data-table" style="font-size:11px;">
+            <thead><tr><th>Side estimates</th><th id="cv-head-a" style="color:var(--team-a);text-align:right">A</th><th id="cv-head-b" style="color:var(--team-b);text-align:right">B</th></tr></thead>
+            <tbody id="cv-team-tbody">
+              <tr><td>Attacks</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+              <tr><td>Sets</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+              <tr><td>Digs / pass</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+              <tr><td>Blocks</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+              <tr><td>Serves</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Score and side estimates cover the analysis so far. Left and right follow the camera and can differ from scoreboard order.</p>
+      </section>
+      <section class="panel">
+        <h2>Action timeline</h2>
+        <p class="note">Select an action to replay it. Correct the label or remove it with ×. Groups split after an 8-second gap.</p>
+        <div id="filter-bar" class="filter-bar" style="margin-top:8px">
+          <button class="filter-chip active" data-filter="all">All</button>
+          <button class="filter-chip" data-filter="spike">Spike</button>
+          <button class="filter-chip" data-filter="serve">Serve</button>
+          <button class="filter-chip" data-filter="set">Set</button>
+          <button class="filter-chip" data-filter="dig / pass">Dig</button>
+          <button class="filter-chip" data-filter="block">Block</button>
+          <button class="filter-chip" data-filter="point">Point</button>
+        </div>
+        <div id="rally-list" class="rally-wrap note">Detected actions will appear here.</div>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <h2>Manual team stats</h2>
+          <button id="reset">Reset stats</button>
+        </div>
+        <div id="team-stats" class="team-stats"></div>
+        <p class="note">Choose one outcome per attack. Kill and error each include one attempt. Hitting efficiency is (kills − errors) ÷ attacks. Blocks include one block attempt.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Estimated contacts at playhead</h2>
+        <div class="auto-grid">
+          <div class="auto-stat"><span>Attacks</span><strong id="auto-attacks">0</strong></div>
+          <div class="auto-stat"><span>Sets</span><strong id="auto-sets">0</strong></div>
+          <div class="auto-stat"><span>Digs / passes</span><strong id="auto-digs">0</strong></div>
+          <div class="auto-stat"><span>Blocks</span><strong id="auto-blocks">0</strong></div>
+          <div class="auto-stat"><span>Serves</span><strong id="auto-serves">0</strong></div>
+        </div>
+        <p id="last-event" class="note">Latest event: none</p>
+        <p class="note">Experimental estimates from pose and ball velocity (FPS-normalized). May miss or misclassify contacts.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Teams</h2>
+        <p class="note" id="team-source"></p>
+        <div class="team-names">
+          <div class="team-name">
+            <label for="team-a">Team A</label>
+            <input id="team-a" value="Team A" maxlength="40">
+          </div>
+          <div class="team-name">
+            <label for="team-b">Team B</label>
+            <input id="team-b" value="Team B" maxlength="40">
+          </div>
+        </div>
+        <button id="save-teams" class="primary">Save team names</button>
+      </section>
+    </aside>
+  </main>
+  <script>
+    const teamNames = [document.querySelector("#team-a"), document.querySelector("#team-b")];
+    const pendingNames = new Set();
+    teamNames.forEach(input => input.addEventListener("input", () => pendingNames.add(input)));
+    const teamStats = document.querySelector("#team-stats");
+    const rallyList = document.querySelector("#rally-list");
+    const statusNode = document.querySelector("#status");
+    const waiting = document.querySelector("#waiting");
+    const videoPlayer = document.querySelector("#video-player");
+    const recording = document.querySelector("#recording");
+    const tracking = document.querySelector("#tracking");
+    const switchView = document.querySelector("#switch-view");
+
+    const stage = document.querySelector("#stage");
+    const expand = document.querySelector("#expand");
+    const replay = document.querySelector("#replay");
+    const canvas = document.querySelector("#highlights");
+    const overlayBar = document.querySelector("#overlay-bar");
+    const togglePlayers = document.querySelector("#toggle-players");
+    const toggleWrists = document.querySelector("#toggle-wrists");
+    const toggleBall = document.querySelector("#toggle-ball");
+    const progressTrack = document.querySelector("#progress-track");
+    const progressFill = document.querySelector("#progress-fill");
+    const undoBtn = document.querySelector("#undo-btn");
+    const resetScoreBtn = document.querySelector("#reset-score");
+    const pointABtn = document.querySelector("#point-a");
+    const pointBBtn = document.querySelector("#point-b");
+    const recordingSpeed = document.querySelector("#recording-speed");
+
+    const showPlayersLayer = () => togglePlayers.checked !== false;
+    const showWristsLayer = () => toggleWrists.checked !== false;
+    const showBallLayer = () => toggleBall.checked !== false;
+
+    function analyzedFrames() {
+      return latestState.source_frames ?? latestState.frames;
+    }
+
+    expand.addEventListener("click", () => stage.requestFullscreen());
+    replay.addEventListener("click", () => {
+      recording.currentTime = Math.max(0, analyzedFrames() / latestState.fps - 15);
+      recording.play().catch(error => statusNode.textContent = error.message);
+    });
+
+    let firstFrame = 0;
+    let boxes = [];
+    let trackedBalls = [];
+    let fetching = false;
+    let painted = -1;
+    const boxStatus = document.querySelector("#box-status");
+    const previewFrames = new Map();
+    // Hold only an explicit seek, never initial playback or a user pause.
+    let seekTimer = null;
+    function finishSeek(resume = true) {
+      if (seekTimer === null) return;
+      clearTimeout(seekTimer);
+      seekTimer = null;
+      if (resume && !recording.hidden && recording.paused) startGame();
+    }
+
+    function onSeeked() {
+      if (recording.hidden || !latestState) return;
+      const frame = Math.floor(recording.currentTime * latestState.fps + 0.001);
+      const cached = frame < analyzedFrames()
+        ? !!boxes[frame - firstFrame]
+        : (!showBallLayer() || ballFrames.has(frame)) && previewFrames.has(frame);
+      if (!cached && !recording.paused && !recording.ended) {
+        seekTimer = setTimeout(finishSeek, 4500);
+        recording.pause();
+      }
+      drawHighlights(recording.currentTime);
+    }
+    let loadingPreview = false;
+    let retryAt = 0;
+    const playGame = document.querySelector("#play-game");
+    const mediaMessage = document.querySelector("#media-message");
+    const dashboardRequestHeaders = {"X-Dashboard-Request": "1"};
+    function startGame() {
+      mediaMessage.textContent = "";
+      recording.play().catch(error => {
+        if (error.name === "AbortError") return;
+        mediaMessage.textContent = error.name === "NotAllowedError"
+          ? "Select Play game to start." : error.message;
+      });
+    }
+    playGame.addEventListener("click", () => {
+      if (recording.paused) startGame();
+      else recording.pause();
+    });
+    function seekBy(deltaSeconds) {
+      const player = recording.hidden ? videoPlayer : recording;
+      if (!player) return;
+      const maxTime = Number.isFinite(player.duration) ? player.duration : Infinity;
+      player.currentTime = Math.max(0, Math.min(maxTime, (player.currentTime || 0) + deltaSeconds));
+      renderPlaybackStats();
+    }
+    function stepFrame(deltaFrames) {
+      const player = recording.hidden ? videoPlayer : recording;
+      if (!player || !latestState?.fps) return;
+      player.pause();
+      const step = recording.hidden ? latestState.frame_stride ?? 1 : 1;
+      seekBy(deltaFrames * step / latestState.fps);
+    }
+    document.querySelector("#back-5s").addEventListener("click", () => seekBy(-5));
+    document.querySelector("#fwd-5s").addEventListener("click", () => seekBy(5));
+    document.querySelector("#step-back").addEventListener("click", () => stepFrame(-1));
+    document.querySelector("#step-fwd").addEventListener("click", () => stepFrame(1));
+    recordingSpeed.addEventListener("change", event => {
+      recording.playbackRate = Number(event.target.value);
+    });
+    for (const cb of [togglePlayers, toggleWrists, toggleBall]) {
+      cb.addEventListener("change", () => {
+        painted = -1;
+        lastBallFrame = -1;
+        if (ballLayer.getContext) {
+          ballLayer.getContext("2d").clearRect(0, 0, 960, 540);
+        }
+        drawHighlights(recording.currentTime);
+      });
+    }
+    recording.addEventListener("play", () => { playGame.textContent = "Pause game"; });
+    recording.addEventListener("pause", () => { playGame.textContent = "Play game"; });
+    recording.addEventListener("error", () => {
+      mediaMessage.textContent = recording.error?.message || "Unable to load the recording.";
+    });
+
+    async function fetchPreview(start) {
+      loadingPreview = true;
+      try {
+        const response = await fetch("/api/preview/" + start, {
+          cache: "no-store",
+          headers: dashboardRequestHeaders,
+        });
+        if (!response.ok) throw Error();
+        const batch = (await response.json()).frames;
+        if (!batch.length) throw Error();
+        batch.forEach((players, i) => previewFrames.set(start + i, players));
+
+        while (previewFrames.size > 600) previewFrames.delete(previewFrames.keys().next().value);
+      } catch {
+        retryAt = Date.now() + 3000;
+        boxStatus.textContent = "Preview unavailable";
+        finishSeek();
+      } finally {
+        loadingPreview = false;
+      }
+      drawHighlights(recording.currentTime);
+    }
+
+    async function loadBoxes(start) {
+      fetching = true;
+      try {
+        const response = await fetch("/api/tracks/" + start, {cache: "no-store"});
+        if (!response.ok) throw Error("Highlights unavailable");
+        const {players: batch, ball} = await response.json();
+        if (!batch.length) return;
+        if (start !== firstFrame + boxes.length) {
+          firstFrame = start;
+          boxes = [];
+          trackedBalls = [];
+        }
+        boxes.push(...batch);
+        trackedBalls.push(...ball);
+        if (boxes.length > 540) {
+          firstFrame += 180;
+          boxes.splice(0, 180);
+          trackedBalls.splice(0, 180);
+        }
+      } catch (error) {
+        statusNode.textContent = error.message;
+        return;
+      } finally {
+        fetching = false;
+      }
+      if (boxes.length) drawHighlights(recording.currentTime);
+    }
+
+    const ballLayer = document.querySelector("#ball-layer");
+    const ballColor = document.querySelector("#ball-color");
+    const ballFrames = new Map();
+    let ballPending = false;
+    let retryBall = 0;
+    let lastBallFrame = -1;
+
+    async function loadBall(start) {
+      ballPending = true;
+      try {
+        const response = await fetch("/api/ball/" + start, {
+          cache: "no-store",
+          headers: dashboardRequestHeaders,
+        });
+        if (!response.ok) throw Error();
+        const batch = (await response.json()).frames;
+        if (!batch.length) throw Error();
+        batch.forEach((point, i) => ballFrames.set(start + i, point));
+        while (ballFrames.size > 1200) ballFrames.delete(ballFrames.keys().next().value);
+      } catch {
+        retryBall = Date.now() + 4000;
+      } finally {
+        ballPending = false;
+      }
+      if (!recording.hidden && !recording.seeking) drawHighlights(recording.currentTime);
+    }
+
+    function drawBall(time) {
+      if (!Number.isFinite(recording.duration) || !latestState) return;
+      if (!showBallLayer()) {
+        document.querySelector("#ball-status").textContent = "Ball hidden";
+        return;
+      }
+      const fps = latestState.fps;
+      const frame = Math.floor(time * fps + 0.001);
+      const preview = frame >= analyzedFrames();
+      if (preview && !ballPending && !recording.seeking && Date.now() >= retryBall) {
+        const limit = Math.min(Math.floor(recording.duration*fps),
+          frame + (recording.paused ? 1 : Math.ceil(fps*recording.playbackRate*2)));
+        let next = frame;
+        while (next < limit && ballFrames.has(next)) next++;
+        if (next < limit) loadBall(next);
+      }
+      const at = i => preview ? ballFrames.get(i) : trackedBalls[i - firstFrame];
+      const point = at(frame);
+      document.querySelector("#ball-status").textContent = point
+        ? (preview ? "Motion preview" : "Ball estimate")
+        : point === null ? "No ball estimate"
+        : preview && Date.now() < retryBall ? "Ball preview unavailable" : "Looking for ball…";
+      if (!point && lastBallFrame === -1) return;
+      const ctx = ballLayer.getContext("2d");
+      ctx.clearRect(0, 0, 960, 540);
+      lastBallFrame = point ? frame : -1;
+      if (!point) return;
+      ctx.strokeStyle = ballColor.value;
+      ctx.lineCap = "round";
+      ctx.lineWidth = 3;
+      const length = Math.ceil(fps * 0.24);
+      let end = point;
+      for (let i = 1; i <= length; i++) {
+        const prev = at(frame-i);
+        if (!prev || Math.hypot(prev[0]-end[0], prev[1]-end[1]) > 1300/fps) break;
+        ctx.globalAlpha = 0.85*(1-i/length);
+        ctx.beginPath();
+        ctx.moveTo(...prev);
+        ctx.lineTo(...end);
+        ctx.stroke();
+        end = prev;
+      }
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(...point, 13, 0, Math.PI*2);
+      ctx.strokeStyle = "#121212";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = ballColor.value;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ballColor.addEventListener("input", () => drawBall(recording.currentTime));
+
+    let lastPlayers;
+    function drawHighlights(time) {
+      if (recording.hidden || !recording.videoWidth || !latestState) return;
+      drawBall(time);
+      const frame = Math.floor(time * latestState.fps + 0.001);
+      const end = firstFrame + boxes.length;
+      const preview = frame >= analyzedFrames();
+      const pose = boxes[frame - firstFrame];
+      const supplemental = previewFrames.get(frame);
+      const players = preview ? supplemental : pose;
+      const needsPreview = preview;
+      if (needsPreview && !recording.seeking && !recording.ended && Date.now() >= retryAt) {
+        if (!supplemental) {
+          boxStatus.textContent = "Finding players…";
+          if (!loadingPreview) fetchPreview(frame);
+        } else {
+          boxStatus.textContent = "Preview · " + (players?.length ?? 0) + " tracks";
+          if (!loadingPreview && (!recording.paused || seekTimer !== null)) {
+            const limit = Math.min(frame + Math.ceil(latestState.fps * recording.playbackRate * 1.5),
+                                   Math.floor(recording.duration * latestState.fps));
+            let next = frame + 1;
+            while (next < limit && previewFrames.has(next)) next++;
+            if (next < limit) fetchPreview(next);
+          }
+        }
+      } else if (!preview) {
+        boxStatus.textContent = players?.length ? players.length + (players.length === 1 ? " person" : " people") : "";
+      }
+      if (!fetching && frame < analyzedFrames()) {
+        if (!pose) loadBoxes(frame);
+        else if (end - frame < 90 && end < analyzedFrames()) loadBoxes(end);
+      }
+      const ready = !preview || !Number.isFinite(recording.duration) ||
+        ((!showBallLayer() || ballFrames.has(frame)) && (!needsPreview || previewFrames.has(frame)));
+      if (ready && players && !recording.seeking && seekTimer !== null &&
+          frame === Math.floor(recording.currentTime * latestState.fps + 0.001)) finishSeek();
+      if (painted === frame && players && lastPlayers === players) return;
+      lastPlayers = players;
+      if (painted === -1 && !players) return;
+      painted = players ? frame : -1;
+      if (canvas.width !== recording.videoWidth || canvas.height !== recording.videoHeight) {
+        canvas.width = recording.videoWidth;
+        canvas.height = recording.videoHeight;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!showPlayersLayer() && !showWristsLayer()) return;
+      const scale = Math.max(0.6, Math.min(2.0, canvas.height / 720));
+      const midX = canvas.width / 2;
+      ctx.lineWidth = Math.max(2, 2.5 * scale);
+      ctx.font = "bold " + Math.max(12, Math.round(14 * scale)) + "px sans-serif";
+      for (const [id, x, y, right, bottom, ...wrists] of players ?? []) {
+        if (showPlayersLayer()) {
+          const boxW = Math.max(right - x, 1);
+          const boxH = Math.max(bottom - y, 1);
+          const cx = (x + right) / 2;
+          const cy = bottom - boxH * 0.03;
+          const rx = Math.max(18 * scale, Math.min(64 * scale, boxW * 0.44));
+          const ry = Math.max(6 * scale, rx * 0.34);
+          // Gold for left side (Team A), sky blue for right side (Team B)
+          const ringColor = cx < midX ? "#ffc84b" : "#4bbeff";
+          const brightColor = cx < midX ? "#ffe9a8" : "#b8e6ff";
+
+          if (ctx.ellipse && ctx.beginPath) {
+            ctx.save?.();
+            // Crisp player marker ring
+            ctx.globalAlpha = 0.96;
+            ctx.lineWidth = Math.max(2, 2.6 * scale);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = brightColor;
+            ctx.lineWidth = Math.max(1, 1.3 * scale);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx * 0.78, ry * 0.76, 0, 0.25, Math.PI - 0.25);
+            ctx.stroke();
+
+            const tipY = cy + ry + 6 * scale;
+            const halfC = 5 * scale;
+            ctx.fillStyle = ringColor;
+            ctx.beginPath();
+            ctx.moveTo?.(cx, tipY);
+            ctx.lineTo?.(cx - halfC, cy + ry + 1 * scale);
+            ctx.lineTo?.(cx + halfC, cy + ry + 1 * scale);
+            ctx.closePath?.();
+            ctx.fill();
+            ctx.restore?.();
+
+            if (id != null) {
+              const label = "#" + id;
+              const ly = tipY + 14 * scale;
+              if (ctx.measureText && ctx.roundRect) {
+                const tw = ctx.measureText(label).width;
+                ctx.fillStyle = "rgba(16, 18, 22, 0.78)";
+                ctx.beginPath();
+                ctx.roundRect(cx - tw / 2 - 5, ly - 11 * scale, tw + 10, 15 * scale, 4);
+                ctx.fill();
+              }
+              ctx.textAlign = "center";
+              ctx.strokeStyle = "#0b0d11";
+              ctx.lineWidth = 2.5;
+              ctx.strokeText(label, cx, ly);
+              ctx.fillStyle = brightColor;
+              ctx.fillText(label, cx, ly);
+              ctx.textAlign = "start";
+            }
+          } else {
+            ctx.strokeStyle = ringColor;
+            ctx.strokeRect(x, y, boxW, boxH);
+            if (id != null) {
+              ctx.strokeText("#" + id, x, Math.max(24, y - 6));
+              ctx.fillText("#" + id, x, Math.max(24, y - 6));
+            }
+          }
+        }
+        if (showWristsLayer()) {
+          ctx.fillStyle = "#ff36ed";
+          for (let i = 0; i < wrists.length; i += 2) {
+            ctx.beginPath();
+            ctx.arc(wrists[i], wrists[i+1], Math.max(3, 4 * scale), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    if (recording.requestVideoFrameCallback) {
+      recording.requestVideoFrameCallback(function paint(now, metadata) {
+        drawHighlights(metadata.mediaTime);
+        recording.requestVideoFrameCallback(paint);
+      });
+    } else {
+      requestAnimationFrame(function paint() {
+        drawHighlights(recording.currentTime);
+        requestAnimationFrame(paint);
+      });
+    }
+
+    function showRecording(show) {
+      if (!show) finishSeek(false);
+      document.querySelector("#ball-status").hidden = !show;
+      playGame.hidden = !show;
+      mediaMessage.hidden = false;
+      mediaMessage.textContent = !show && videoPlayer.error
+        ? "This browser cannot play the annotated file. Download the MP4 to view it locally." : "";
+      recordingSpeed.hidden = !show;
+      for (const id of ["#back-5s", "#step-back", "#step-fwd", "#fwd-5s"]) {
+        document.querySelector(id).disabled = !show && !outputLoaded;
+      }
+      overlayBar.hidden = !show;
+      if (show) videoPlayer.pause();
+      else recording.pause();
+      tracking.hidden = show;
+      recording.hidden = !show;
+      boxStatus.hidden = !show;
+      stage.hidden = !show;
+      expand.hidden = !show || !stage.requestFullscreen;
+      replay.hidden = true;
+      switchView.textContent = show ? "Show tracking" : "Watch full game";
+      document.querySelector("#view-label").textContent =
+        show ? "Full game" : "Tracking";
+      renderPlaybackStats();
+    }
+
+    switchView.addEventListener("click", () => showRecording(recording.hidden));
+    let outputLoaded = false;
+    let latestState = null;
+    const events = [];
+    let lastRender = "";
+    let currentTeams = [];
+    const teamCardRefs = new Map();
+
+    function percentage(value) {
+      return value == null ? "—" : `${value.toFixed(1)}%`;
+    }
+
+    function renderAutomaticStats(stats) {
+      document.querySelector("#auto-attacks").textContent = stats.attacks;
+      document.querySelector("#auto-sets").textContent = stats.sets;
+      document.querySelector("#auto-digs").textContent = stats.digs;
+      document.querySelector("#auto-blocks").textContent = stats.blocks;
+      document.querySelector("#auto-serves").textContent = stats.serves;
+    }
+
+    function formatTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const remaining = Math.floor(seconds % 60);
+      return `${minutes}:${String(remaining).padStart(2, "0")}`;
+    }
+
+    function formatEta(seconds) {
+      if (seconds == null || !Number.isFinite(seconds)) return "";
+      if (seconds < 60) return `ETA ${seconds}s`;
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `ETA ${m}m ${s}s`;
+    }
+
+    function renderRallies(visibleEvents, teams) {
+      rallyList.replaceChildren();
+      const filtered = activeFilter === "all"
+        ? visibleEvents
+        : visibleEvents.filter(ev => ev.action === activeFilter);
+      if (filtered.length === 0) {
+        rallyList.textContent = activeFilter === "all"
+          ? "No actions detected yet."
+          : `No ${activeFilter} actions detected yet.`;
+        return;
+      }
+
+      const rallies = [];
+      visibleEvents.forEach(event => {
+        let rally = rallies[rallies.length - 1];
+        if (!rally || event.time - rally.lastTime > 8) {
+          rally = { start: event.time, lastTime: event.time, events: [] };
+          rallies.push(rally);
+        }
+        rally.lastTime = event.time;
+        if (activeFilter === "all" || event.action === activeFilter) {
+          rally.events.push({ event, isLatest: event === filtered[filtered.length - 1] });
+        }
+      });
+
+      rallies.forEach((rally, index) => {
+        if (!rally.events.length) return;
+        const group = document.createElement("section");
+        group.className = "rally";
+        const title = document.createElement("h3");
+        title.textContent = `Group ${index + 1} · ${formatTime(rally.start)}`;
+        group.append(title);
+        rally.events.forEach(({ event, isLatest }) => {
+          const row = document.createElement("div");
+          row.className = "rally-item";
+          const button = document.createElement("button");
+          button.className = isLatest ? "rally-action active" : "rally-action";
+          button.disabled = recording.hidden && !outputLoaded;
+          const timestamp = document.createElement("span");
+          timestamp.textContent = formatTime(event.time) + "." + Math.floor(event.time * 10) % 10;
+          const action = document.createElement("span");
+          const side = {A: "Left", B: "Right"}[event.team];
+          const track = event.player_id == null ? "" : ` · #${event.player_id}`;
+          action.textContent = `${event.action}${side ? ` · ${side}` : ""}${track}`;
+          const badge = document.createElement("strong");
+          badge.textContent = event.edited ? "EDIT" : "EST";
+          button.append(timestamp, action, badge);
+          button.addEventListener("click", async () => {
+            const player = recording.hidden ? videoPlayer : recording;
+            player.currentTime = event.time;
+            try {
+              await player.play();
+            } catch (error) {
+              statusNode.textContent = error.message;
+              statusNode.className = "status error";
+            }
+          });
+          const delBtn = document.createElement("button");
+          delBtn.className = "del-ev";
+          delBtn.title = "Remove " + event.action + " at " + formatTime(event.time);
+          delBtn.setAttribute("aria-label", delBtn.title);
+          delBtn.textContent = "×";
+          delBtn.addEventListener("click", async () => {
+            try {
+              await post("/api/event-edit", { frame: event.frame, delete: true });
+              lastRender = "";
+              await updateState();
+              await fetchAnalytics();
+            } catch (error) {
+              statusNode.textContent = error.message;
+            }
+          });
+          row.append(button);
+          if (event.action !== "point") {
+            const edit = document.createElement("select");
+            edit.setAttribute("aria-label", "Correct action at " + formatTime(event.time));
+            for (const name of ["serve", "spike", "set", "dig / pass", "block"]) {
+              edit.add(new Option(name, name, false, name === event.action));
+            }
+            edit.addEventListener("change", async () => {
+              try {
+                await post("/api/event-edit", {frame: event.frame, action: edit.value});
+                await updateState();
+                await fetchAnalytics();
+              } catch (error) {
+                edit.value = event.action;
+                statusNode.textContent = error.message;
+              }
+            });
+            row.append(edit);
+          }
+          row.append(delBtn);
+          group.append(row);
+        });
+        rallyList.append(group);
+      });
+    }
+
+    function renderPlaybackStats() {
+      if (!latestState) return;
+      const player = recording.hidden ? videoPlayer : recording;
+      const live = recording.hidden && !outputLoaded;
+      const time = live ? Infinity : player.currentTime;
+      const through = analyzedFrames() / latestState.fps;
+      if (!recording.hidden) {
+        if (recording.paused || recording.seeking || painted === -1) drawHighlights(time);
+        replay.hidden = !latestState.frames || time < through;
+        document.querySelector("#view-label").textContent = time >= through
+          ? `Actions through ${formatTime(through)}`
+          : "Actions at playhead";
+      }
+
+      // Find the first event after the playhead, including after a backwards seek.
+      let low = 0, high = events.length;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (events[middle].time <= time) low = middle + 1;
+        else high = middle;
+      }
+      const key = JSON.stringify([low, live, currentTeams.map(team => team.name)]);
+      if (lastRender === key) return;
+      lastRender = key;
+      const snapshot = events[low - 1];
+      renderAutomaticStats(snapshot?.automatic ?? {
+        attacks: 0, sets: 0, digs: 0, blocks: 0, serves: 0
+      });
+      document.querySelector("#last-event").textContent =
+        `Latest event: ${snapshot?.label ?? "none"}`;
+      renderRallies(events.slice(0, low), currentTeams);
+    }
+
+    // Update team stat cards in place so polling never drops button clicks or focus.
+    function renderTeams(teams) {
+      teams.forEach((team, index) => {
+        if (!pendingNames.has(teamNames[index]) && document.activeElement !== teamNames[index]) {
+          teamNames[index].value = team.name;
+        }
+        if (index === 0) pointABtn.textContent = `Point: ${team.name}`;
+        if (index === 1) pointBBtn.textContent = `Point: ${team.name}`;
+
+        const stats = team.stats;
+        const rows = [
+          ["Kills / att", stats.kills + " / " + stats.attacks],
+          ["Attack errors", stats.attack_errors],
+          ["Hit efficiency", stats.hitting_pct == null ? "—" : stats.hitting_pct.toFixed(3)],
+          ["Receptions", stats.receptions],
+          ["Blocks / att", `${stats.blocks} / ${stats.block_attempts}`],
+          ["Serve in / att", `${stats.serves_in} / ${stats.serves}`],
+          ["Kill %", percentage(stats.kill_pct)],
+          ["Block %", percentage(stats.block_pct)],
+          ["Serve %", percentage(stats.serve_pct)],
+        ];
+
+        let refs = teamCardRefs.get(team.id);
+        if (!refs) {
+          const card = document.createElement("section");
+          card.className = team.id === "B" ? "team-card team-b" : "team-card";
+          const heading = document.createElement("h3");
+          card.append(heading);
+          const values = [];
+          rows.forEach(([label]) => {
+            const row = document.createElement("div");
+            row.className = "metric";
+            const name = document.createElement("span");
+            name.textContent = label;
+            const amount = document.createElement("strong");
+            row.append(name, amount);
+            card.append(row);
+            values.push(amount);
+          });
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          [
+            ["Kill", "kill"],
+            ["In play", "attack"],
+            ["Attack error", "attack_error"],
+            ["Reception", "reception"],
+            ["Block att", "block_attempt"],
+            ["Block", "block"],
+            ["Serve in", "serve_in"],
+            ["Serve err", "serve_error"],
+          ].forEach(([label, event]) => {
+            const button = document.createElement("button");
+            button.textContent = label;
+            button.addEventListener("click", () => recordEvent(team.id, event));
+            actions.append(button);
+          });
+          card.append(actions);
+          teamStats.append(card);
+          refs = { heading, values };
+          teamCardRefs.set(team.id, refs);
+        }
+
+        refs.heading.textContent = team.name;
+        rows.forEach(([, value], i) => {
+          const text = String(value);
+          if (refs.values[i].textContent !== text) refs.values[i].textContent = text;
+        });
+      });
+    }
+
+    let requestId = 0;
+    async function updateState() {
+      const id = ++requestId;
+      try {
+        const response = await fetch("/api/state", { cache: "no-store" });
+        const state = await response.json();
+        if (id !== requestId) return;
+        const missing = state.event_count - events.length;
+        if (missing < 0 || missing > state.events.length || (state.timeline_revision ?? 0) !== (latestState?.timeline_revision ?? 0)) {
+          const timeline = await fetch("/api/timeline", { cache: "no-store" });
+          const history = await timeline.json();
+          if (id !== requestId) return;
+          events.length = 0;
+          events.push(...history.events.slice(0, state.event_count));
+          lastRender = "";
+        } else if (missing > 0) {
+          events.push(...state.events.slice(-missing));
+        }
+        latestState = state;
+        currentTeams = state.teams;
+
+        if (state.status === "running") {
+          const pct = state.progress_pct != null ? ` (${state.progress_pct.toFixed(1)}%)` : "";
+          const rate = state.processing_fps != null ? ` · ${state.processing_fps} fps` : "";
+          const eta = state.eta_seconds != null ? ` · ${formatEta(state.eta_seconds)}` : "";
+          statusNode.textContent = `Analyzing${pct} · ${state.frames} frames${rate}${eta}`;
+          statusNode.className = "status";
+          if (state.progress_pct != null) {
+            progressTrack.hidden = false;
+            progressFill.style.width = `${state.progress_pct}%`;
+          }
+        } else if (state.status === "finished") {
+          statusNode.textContent = `Analysis complete · ${state.frames} frames`;
+          statusNode.className = "status done";
+          progressTrack.hidden = false;
+          progressFill.style.width = "100%";
+        } else if (state.status === "error") {
+          statusNode.textContent = `Error: ${state.error}`;
+          statusNode.className = "status error";
+        } else {
+          statusNode.textContent = "Starting video analysis…";
+          statusNode.className = "status";
+        }
+
+        undoBtn.disabled = !state.can_undo;
+        if (state.has_recording && !recording.hasAttribute("src")) {
+          recording.src = "/recording";
+          document.querySelector("#view-controls").hidden = false;
+          showRecording(true);
+          startGame();
+        }
+        waiting.hidden = state.frames > 0;
+        if (state.output_ready && !outputLoaded) {
+          document.querySelector("#analysis-preview").hidden = true;
+          document.querySelector("#playback").hidden = false;
+          videoPlayer.src = "/output.mp4";
+          videoPlayer.load();
+          outputLoaded = true;
+          document.querySelector("#download-video").hidden = false;
+          if (recording.hidden) showRecording(false);
+          if (!state.has_recording) {
+            document.querySelector("#view-controls").hidden = false;
+            switchView.hidden = true;
+          }
+        }
+        renderPlaybackStats();
+        const source = state.score_source ?? "unavailable";
+        document.querySelector("#score-a").textContent = source === "unavailable" ? "—" : state.score.A;
+        document.querySelector("#score-b").textContent = source === "unavailable" ? "—" : state.score.B;
+        document.querySelector("#score-source").textContent = {
+          manual: "MANUAL", floor: "FLOOR ESTIMATE", ocr: "SCOREBOARD OCR", unavailable: "NO SCORE"
+        }[source];
+        document.querySelector("#score-note").textContent = {
+          manual: "Manual scoring is active. Reset clears the score and manual rotations.",
+          floor: "Estimated from possible floor contacts. Verify points before using this score.",
+          ocr: "Last stable broadcast reading. OCR can lag behind play or misread digits.",
+          unavailable: "No reliable score yet. Add a point to start manual scoring from zero."
+        }[source];
+        document.querySelector("#follow-score").hidden = source !== "manual";
+        document.querySelector("#team-source").textContent = {
+          manual: "Names entered manually.", placeholder: "Replace the default names below.",
+          ocr: "Names read from video. Verify the spelling and order."
+        }[state.team_name_source] ?? "";
+        const cvBody = document.querySelector("#cv-team-tbody");
+        if (cvBody && state.team_cv_stats && document.createElement) {
+          const ha = document.querySelector("#cv-head-a");
+          const hb = document.querySelector("#cv-head-b");
+          ha.textContent = "Left";
+          hb.textContent = "Right";
+          const a = state.team_cv_stats.A ?? {};
+          const b = state.team_cv_stats.B ?? {};
+          const rows = [
+            ["Attacks", a.attacks ?? 0, b.attacks ?? 0],
+            ["Sets", a.sets ?? 0, b.sets ?? 0],
+            ["Digs / pass", a.digs ?? 0, b.digs ?? 0],
+            ["Blocks", a.blocks ?? 0, b.blocks ?? 0],
+            ["Serves", a.serves ?? 0, b.serves ?? 0],
+          ];
+          cvBody.replaceChildren();
+          rows.forEach(([label, va, vb]) => {
+            const tr = document.createElement("tr");
+            const td0 = document.createElement("td"); td0.textContent = label;
+            const td1 = document.createElement("td"); td1.textContent = va; td1.style.cssText = "text-align:right;color:var(--team-a);font-weight:600";
+            const td2 = document.createElement("td"); td2.textContent = vb; td2.style.cssText = "text-align:right;color:var(--team-b);font-weight:600";
+            tr.append(td0, td1, td2);
+            cvBody.append(tr);
+          });
+        }
+        renderTeams(state.teams);
+      } catch {
+        statusNode.textContent = "Dashboard connection lost";
+        statusNode.className = "status error";
+      }
+    }
+
+    async function post(url, payload = {}) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Request failed");
+      return result;
+    }
+
+    async function recordEvent(team, event) {
+      try {
+        await post("/api/event", { team, event });
+        await updateState();
+      } catch (error) {
+        statusNode.textContent = error.message;
+        statusNode.className = "status error";
+      }
+    }
+
+    async function addPoint(team) {
+      try {
+        await post("/api/point", { team });
+        await updateState();
+        await fetchAnalytics();
+      } catch (error) {
+        statusNode.textContent = error.message;
+        statusNode.className = "status error";
+      }
+    }
+
+    document.querySelector("#save-teams").addEventListener("click", async () => {
+      try {
+        const names = teamNames.map(input => input.value);
+        await post("/api/teams", {teams: names});
+        teamNames.forEach((input, i) => {
+          if (input.value === names[i]) pendingNames.delete(input);
+        });
+        await updateState();
+      } catch (error) {
+        statusNode.textContent = error.message;
+        statusNode.className = "status error";
+      }
+    });
+
+    document.querySelector("#follow-score").addEventListener("click", async () => {
+      if (!confirm("Resume automatic scoring and clear manual points and rotations?")) return;
+      try {
+        await post("/api/follow-score");
+        await updateState();
+        await fetchAnalytics();
+      } catch (error) {
+        statusNode.textContent = error.message;
+      }
+    });
+
+    undoBtn.addEventListener("click", async () => {
+      try {
+        await post("/api/undo");
+        await updateState();
+        await fetchAnalytics();
+      } catch (error) {
+        statusNode.textContent = error.message;
+        statusNode.className = "status error";
+      }
+    });
+
+    resetScoreBtn.addEventListener("click", async () => {
+      try {
+        if (!confirm("Clear the score and manual rotations?")) return;
+        await post("/api/reset-score");
+        await updateState();
+        await fetchAnalytics();
+      } catch (error) {
+        statusNode.textContent = error.message;
+        statusNode.className = "status error";
+      }
+    });
+
+    document.querySelector("#reset").addEventListener("click", async () => {
+      try {
+        if (!confirm("Clear both teams’ manual stats?")) return;
+        await post("/api/reset");
+        await updateState();
+      } catch (error) {
+        statusNode.textContent = error.message;
+        statusNode.className = "status error";
+      }
+    });
+
+    pointABtn.addEventListener("click", () => addPoint("A"));
+    pointBBtn.addEventListener("click", () => addPoint("B"));
+
+    document.querySelector("#live-frame").addEventListener("load", () => {
+      waiting.hidden = true;
+    });
+
+    document.querySelector("#playback-speed").addEventListener("change", event => {
+      videoPlayer.playbackRate = Number(event.target.value);
+    });
+
+    document.querySelector("#pause-playback").addEventListener("click", async () => {
+      if (videoPlayer.paused) {
+        try {
+          await videoPlayer.play();
+        } catch (error) {
+          statusNode.textContent = error.message;
+          statusNode.className = "status error";
+        }
+      } else {
+        videoPlayer.pause();
+      }
+    });
+
+    videoPlayer.addEventListener("error", () => {
+      if (recording.hidden) mediaMessage.textContent = "This browser cannot play the annotated file. Download the MP4 to view it locally.";
+    });
+    videoPlayer.addEventListener("play", () => {
+      document.querySelector("#pause-playback").textContent = "Pause";
+    });
+    videoPlayer.addEventListener("pause", () => {
+      document.querySelector("#pause-playback").textContent = "Play";
+    });
+    for (const player of [recording, videoPlayer]) {
+      for (const event of ["timeupdate", "seeking", "seeked", "ratechange", "pause"]) {
+        player.addEventListener(event, renderPlaybackStats);
+      }
+    }
+
+    recording.addEventListener("seeked", onSeeked);
+
+    if (document.addEventListener) {
+      document.addEventListener("keydown", event => {
+        const tag = event.target?.tagName;
+        if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A", "VIDEO"].includes(tag)
+            || event.altKey || event.metaKey || event.ctrlKey) return;
+        const player = recording.hidden ? videoPlayer : recording;
+        if (event.code === "Space") {
+          event.preventDefault();
+          if (player.paused) player.play().catch(() => {});
+          else player.pause();
+        } else if (event.code === "ArrowLeft") {
+          event.preventDefault();
+          seekBy(-5);
+        } else if (event.code === "ArrowRight") {
+          event.preventDefault();
+          seekBy(5);
+        } else if (event.key === ",") {
+          stepFrame(-1);
+        } else if (event.key === ".") {
+          stepFrame(1);
+        } else if (event.key === "f" || event.key === "F") {
+          if (!recording.hidden && stage.requestFullscreen) stage.requestFullscreen();
+        }
+      });
+    }
+
+    let activeFilter = "all";
+    let activeTab = "heatmap";
+    let latestAnalytics = null;
+    const courtCanvas = document.querySelector("#court-canvas");
+    const courtCaption = document.querySelector("#court-caption");
+    const tabCourt = document.querySelector("#tab-court");
+    const tabPlayers = document.querySelector("#tab-players");
+    const tabRotations = document.querySelector("#tab-rotations");
+
+    function drawVolleyballCourt(ctx, W, H) {
+      ctx.fillStyle = "#121923";
+      ctx.fillRect(0, 0, W, H);
+      const pad = 22;
+      const cw = W - pad * 2, ch = H - pad * 2;
+      // hardwood-inspired dark court surface
+      ctx.fillStyle = "#261f18";
+      ctx.fillRect(pad, pad, cw, ch);
+      ctx.strokeStyle = "#e8dcc6";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, cw, ch);
+      // 3m attack lines (1/3 and 2/3 from each end = 6m/18m = 1/3, 2/3)
+      ctx.strokeStyle = "rgba(232,220,198,0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad + cw / 3, pad); ctx.lineTo(pad + cw / 3, pad + ch);
+      ctx.moveTo(pad + (cw * 2) / 3, pad); ctx.lineTo(pad + (cw * 2) / 3, pad + ch);
+      ctx.stroke();
+      // center net line
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(pad + cw / 2, pad - 6); ctx.lineTo(pad + cw / 2, pad + ch + 6);
+      ctx.stroke();
+      return { pad, cw, ch };
+    }
+
+    function renderCourtAnalytics() {
+      if (!latestAnalytics) return;
+      const phys = latestAnalytics.ball_physics ?? {};
+      function speed(value) {
+        return Number.isFinite(value) ? value.toFixed(1) + " km/h" : "—";
+      }
+      document.querySelector("#kpi-last-speed").textContent = speed(phys.last_speed_kmh);
+      document.querySelector("#kpi-peak-speed").textContent = speed(phys.max_speed_kmh);
+      document.querySelector("#kpi-avg-speed").textContent = speed(phys.avg_speed_kmh);
+      document.querySelector("#sample-note").textContent =
+        latestAnalytics.court_frames === 0
+          ? "No full court view accepted yet. Movement and zone estimates require a wide side view."
+          : (phys.samples ?? 0) + " speed samples across the analysis. Camera motion and perspective affect these 2D estimates.";
+      if (!courtCanvas?.getContext) return;
+      const ctx = courtCanvas.getContext("2d");
+      const W = courtCanvas.width, H = courtCanvas.height;
+      const { pad, cw, ch } = drawVolleyballCourt(ctx, W, H);
+
+      if (activeTab === "heatmap") {
+        courtCaption.textContent = "Estimated positions on an 18 × 9 m court. Gold shows the left side, blue the right and red the contacts. Each layer scales independently.";
+        const drawGrid = (grid, r, g, b) => {
+          if (!grid?.length) return;
+          const rows = grid.length, cols = grid[0].length;
+          let maxV = 1;
+          grid.forEach(row => row.forEach(v => { if (v > maxV) maxV = v; }));
+          const cellW = cw / cols, cellH = ch / rows;
+          grid.forEach((row, ry) => row.forEach((v, cx) => {
+            if (!v) return;
+            const alpha = Math.min(0.85, 0.14 + (v / maxV) * 0.72);
+            ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+            ctx.fillRect(pad + cx * cellW, pad + ry * cellH, cellW + 0.5, cellH + 0.5);
+          }));
+        };
+        drawGrid(latestAnalytics.heatmaps?.team_a, 243, 197, 91);
+        drawGrid(latestAnalytics.heatmaps?.team_b, 93, 180, 255);
+        drawGrid(latestAnalytics.heatmaps?.actions, 255, 92, 92);
+      } else if (activeTab === "shots") {
+        courtCaption.textContent = "Projected direction from the player’s position for recent contacts. Red attack · amber serve · cyan set · green dig/pass · violet block.";
+        const colors = { attack: "#ff5c5c", serve: "#ffc84b", set: "#4be3ff", dig: "#34d399", block: "#b78aff" };
+        (latestAnalytics.shots ?? []).forEach(s => {
+          if (!s.start || !s.end) return;
+          const sx = pad + s.start[0] * cw, sy = pad + s.start[1] * ch;
+          const ex = pad + s.end[0] * cw, ey = pad + s.end[1] * ch;
+          ctx.strokeStyle = colors[s.action] ?? "#fff";
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (activeTab === "zones") {
+        courtCaption.textContent = "Estimated contact locations using the 3 m attack lines and three equal lanes. Positions in the rotation may differ.";
+        const drawTeamZones = (side, teamData, color) => {
+          const halfW = cw / 2;
+          const widths = side === "A" ? [cw / 3, cw / 6] : [cw / 6, cw / 3];
+          const rowH = ch / 3;
+          const total = Object.values(teamData?.all ?? {}).reduce((a, b) => a + b, 0);
+          const layout = side === "A"
+            ? [[5, 4], [6, 3], [1, 2]]
+            : [[2, 1], [3, 6], [4, 5]];
+          const startX = side === "A" ? pad : pad + halfW;
+          ctx.strokeStyle = "rgba(255,255,255,0.22)";
+          ctx.lineWidth = 1;
+          ctx.textAlign = "center";
+          layout.forEach((rowZones, r) => rowZones.forEach((z, c) => {
+            const colW = widths[c];
+            const x = startX + c * widths[0], y = pad + r * rowH;
+            const count = teamData?.all?.[z] ?? 0;
+            const pct = total ? (count / total) * 100 : 0;
+            if (count > 0) {
+              ctx.fillStyle = side === "A"
+                ? `rgba(243,197,91,${Math.min(0.65, 0.1 + pct / 60).toFixed(2)})`
+                : `rgba(93,180,255,${Math.min(0.65, 0.1 + pct / 60).toFixed(2)})`;
+              ctx.fillRect(x, y, colW, rowH);
+            }
+            ctx.strokeRect(x, y, colW, rowH);
+            ctx.fillStyle = "#f3f5f8";
+            ctx.font = "bold 13px sans-serif";
+            ctx.fillText(`Z${z}`, x + colW / 2, y + rowH / 2 - 4);
+            ctx.font = "12px sans-serif";
+            ctx.fillStyle = color;
+            ctx.fillText(!total ? "—" : `${count} (${pct.toFixed(0)}%)`, x + colW / 2, y + rowH / 2 + 14);
+          }));
+          ctx.textAlign = "start";
+        };
+        drawTeamZones("A", latestAnalytics.zones?.A, "#ffe099");
+        drawTeamZones("B", latestAnalytics.zones?.B, "#a8d8ff");
+      }
+
+      // Players table
+      const tbody = document.querySelector("#players-tbody");
+      if (tbody && document.createElement) {
+        tbody.replaceChildren();
+        const rows = latestAnalytics.players ?? [];
+        if (!rows.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6; td.textContent = "No tracks available yet."; td.style.color = "var(--muted)";
+          tr.append(td); tbody.append(tr);
+        } else {
+          rows.forEach(p => {
+            const tr = document.createElement("tr");
+            const side = {A: "Left", B: "Right"}[p.team] ?? "—";
+            ["#" + p.id, side, p.distance_m == null ? "—" : p.distance_m.toFixed(1) + " m",
+             p.max_speed_kmh == null ? "—" : p.max_speed_kmh.toFixed(1),
+             `${p.touches}`, `${p.attacks}/${p.sets}/${p.digs}/${p.blocks}/${p.serves}`].forEach(val => {
+              const td = document.createElement("td"); td.textContent = val; tr.append(td);
+            });
+            tbody.append(tr);
+          });
+        }
+      }
+
+      // Rotations grid
+      const rotGrid = document.querySelector("#rot-grid");
+      if (rotGrid && document.createElement) {
+        rotGrid.replaceChildren();
+        ["A", "B"].forEach(teamId => {
+          const box = document.createElement("div");
+          box.className = teamId === "B" ? "rot-team team-b" : "rot-team";
+          const head = document.createElement("div");
+          head.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;";
+          const title = document.createElement("strong");
+          const tName = currentTeams.find(t => t.id === teamId)?.name ?? `Team ${teamId}`;
+          const curR = latestAnalytics.rotations?.[teamId] ?? 1;
+          title.textContent = `${tName} · R${curR}`;
+          const btn = document.createElement("button");
+          btn.textContent = "Rotate";
+          btn.style.cssText = "padding:3px 8px;font-size:11px;";
+          btn.addEventListener("click", async () => {
+            await post("/api/rotate", { team: teamId });
+            await fetchAnalytics();
+          });
+          head.append(title, btn);
+          box.append(head);
+          (latestAnalytics.rotation_summary?.[teamId] ?? []).forEach(item => {
+            const r = document.createElement("div");
+            r.className = item.rotation === curR ? "rot-row current" : "rot-row";
+            const lbl = document.createElement("span");
+            lbl.textContent = `R${item.rotation}`;
+            const track = document.createElement("div");
+            track.className = "rot-bar-track";
+            const fill = document.createElement("div");
+            fill.className = "rot-bar-fill";
+            fill.style.width = `${item.win_pct ?? 0}%`;
+            track.append(fill);
+            const txt = document.createElement("span");
+            txt.textContent = `${item.won}-${item.lost}`;
+            r.append(lbl, track, txt);
+            box.append(r);
+          });
+          rotGrid.append(box);
+        });
+      }
+    }
+
+    async function fetchAnalytics() {
+      try {
+        const res = await fetch("/api/analytics", { cache: "no-store" });
+        if (!res.ok) throw Error("Analytics unavailable");
+        latestAnalytics = await res.json();
+        renderCourtAnalytics();
+      } catch {
+        document.querySelector("#sample-note").textContent = "Analytics unavailable. Displayed values may be out of date.";
+      }
+    }
+
+    const tabsEl = document.querySelector("#analytics-tabs");
+    if (tabsEl?.addEventListener) {
+      tabsEl.addEventListener("click", event => {
+        const btn = event.target?.closest?.("button[data-tab]");
+        if (!btn) return;
+        activeTab = btn.dataset.tab;
+        tabsEl.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+        tabCourt.hidden = activeTab === "players" || activeTab === "rotations";
+        tabPlayers.hidden = activeTab !== "players";
+        tabRotations.hidden = activeTab !== "rotations";
+        renderCourtAnalytics();
+      });
+    }
+
+    const filterEl = document.querySelector("#filter-bar");
+    if (filterEl?.addEventListener) {
+      filterEl.addEventListener("click", event => {
+        const btn = event.target?.closest?.("button[data-filter]");
+        if (!btn) return;
+        activeFilter = btn.dataset.filter;
+        filterEl.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+        lastRender = "";
+        renderPlaybackStats();
+      });
+    }
+
+    let analyticsTick = 0;
+    async function pollState() {
+      await updateState();
+      if (analyticsTick % 3 === 0) await fetchAnalytics();
+      analyticsTick++;
+      const delay = latestState && (latestState.status === "finished" || latestState.status === "error")
+        ? 2500 : 500;
+      setTimeout(pollState, delay);
+    }
+    pollState();
+  </script>
+</body>
+</html>
